@@ -11,7 +11,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Resume = lazy(() => import("./pages/Resume"));
 const Portfolio = lazy(() => import("./pages/Portfolio"));
 const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
-const FormMaker = lazy(() => import("./pages/FormMaker"));
+const Form = lazy(() => import("./components/Form"));
 const Github = lazy(() => import("./pages/Github"));
 
 export default function App() {
@@ -30,7 +30,7 @@ export default function App() {
               <Route index element={<Portfolio />} />
               <Route path=":projectId" element={<ProjectDetail />} />
             </Route>
-            <Route path="forms" element={<FormMaker />} />
+            <Route path="forms" element={<Form />} />
             <Route path="github" element={<Github />} />
           </Route>
         </Route>

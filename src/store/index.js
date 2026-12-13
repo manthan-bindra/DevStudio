@@ -1,12 +1,17 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import auth from "./authSlice";
-import forms from "./formsSlice";
+import forms, { responsesReducer } from "./formsSlice";
 import profile from "./profileSlice";
 import projects from "./projectsSlice";
-import responses from "./responsesSlice";
 import { loadState, saveState } from "../utils/storage";
 
-const rootReducer = combineReducers({ auth, profile, projects, forms, responses });
+const rootReducer = combineReducers({
+  auth,
+  profile,
+  projects,
+  forms,
+  responses: responsesReducer,
+});
 
 export const createAppStore = (preloadedState) =>
   configureStore({ reducer: rootReducer, preloadedState });

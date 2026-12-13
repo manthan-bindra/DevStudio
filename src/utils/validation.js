@@ -36,33 +36,79 @@ export const projectSchema = {
         return result(data, issues);
     },
 };
+// These are the answer types the form editor and validator both support.
 export const fieldTypes = ["text", "email", "number", "textarea", "select", "checkbox"];
 export const customFormSchema = {
     safeParse(input) {
         const p = record(input);
         const issues = [];
         const fields = [];
-        if (!Array.isArray(p['fields']) || !p['fields'].length)
-            issues.push({ path: ['fields'], message: "Add at least one question" });
-        if (Array.isArray(p['fields']))
-            p['fields'].forEach((value, index) => {
-                const f = record(value);
-                const validType = fieldTypes.some(type => type === f['type']);
-                const options = Array.isArray(f['options']) ? f['options'].filter((option) => typeof option === 'string') : [];
-                const field = { id: text(f['id']), label: text(f['label']).trim(), type: validType ? f['type'] : 'text', required: f['required'] === true, placeholder: text(f['placeholder']), options };
-                if (!field.label)
-                    issues.push({ path: ['fields', index, 'label'], message: "Every question needs a label" });
-                if (!validType)
-                    issues.push({ path: ['fields', index, 'type'], message: "Choose a supported answer type" });
-                if (field.type === 'select' && !options.some(option => option.trim()))
-                    issues.push({ path: ['fields', index, 'options'], message: `Add at least one option for question ${index + 1}` });
+        if (!Array.isArray(p.fields) || p.fields.length === 0) {
+            issues.push({ path: ["fields"], message: "Add at least one question" });
+        }
+
+        if (Array.isArray(p.fields)) {
+            p.fields.forEach((value, index) => {
+                const question = record(value);
+                const validType = fieldTypes.includes(question.type);
+                const options = Array.isArray(question.options)
+                    ? question.options.filter((option) => typeof option === "string")
+                    : [];
+                const field = {
+                    id: text(question.id),
+                    label: text(question.label).trim(),
+                    type: validType ? question.type : "text",
+                    required: question.required === true,
+                    placeholder: text(question.placeholder),
+                    options,
+                };
+
+                if (!field.label) {
+                    issues.push({
+                        path: ["fields", index, "label"],
+                        message: "Every question needs a label",
+                    });
+                }
+
+                if (!validType) {
+                    issues.push({
+                        path: ["fields", index, "type"],
+                        message: "Choose a supported answer type",
+                    });
+                }
+
+                const hasDropdownOption = options.some((option) => option.trim());
+                if (field.type === "select" && !hasDropdownOption) {
+                    issues.push({
+                        path: ["fields", index, "options"],
+                        message: `Add at least one option for question ${index + 1}`,
+                    });
+                }
+
                 fields.push(field);
             });
-        const data = { id: text(p['id']), title: text(p['title']).trim(), description: text(p['description']).trim(), fields, createdAt: text(p['createdAt']), updatedAt: text(p['updatedAt']) };
-        if (data.title.length < 2)
-            issues.push({ path: ['title'], message: "Give the form a title" });
-        if (data.description.length > 300)
-            issues.push({ path: ['description'], message: "Keep the description under 300 characters" });
+        }
+
+        const data = {
+            id: text(p.id),
+            title: text(p.title).trim(),
+            description: text(p.description).trim(),
+            fields,
+            createdAt: text(p.createdAt),
+            updatedAt: text(p.updatedAt),
+        };
+
+        if (data.title.length < 2) {
+            issues.push({ path: ["title"], message: "Give the form a title" });
+        }
+
+        if (data.description.length > 300) {
+            issues.push({
+                path: ["description"],
+                message: "Keep the description under 300 characters",
+            });
+        }
+
         return result(data, issues);
     },
 };
@@ -81,13 +127,21 @@ export const paginate = (items, page, perPage) => {
 /** Checks what a person typed into a custom form. Returns { fieldId: message }. */
 export const validateAnswers = (fields, answers) => {
     const errors = {};
-    fields.forEach(({ id, type, required }) => {
-        const value = answers[id];
-        const empty = type === "checkbox" ? !value : !String(value ?? "").trim();
-        if (required && empty)
-            errors[id] = "This question is required";
-        else if (!empty && type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-            errors[id] = "Enter a valid email";
+    fields.forEach((field) => {
+        const answer = answers[field.id];
+        const isEmpty = field.type === "checkbox"
+            ? !answer
+            : !String(answer ?? "").trim();
+
+        if (field.required && isEmpty) {
+            errors[field.id] = "This question is required";
+        } else if (
+            !isEmpty &&
+            field.type === "email" &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)
+        ) {
+            errors[field.id] = "Enter a valid email";
+        }
     });
     return errors;
 };
